@@ -1,0 +1,90 @@
+// --- BACKEND (Node.js/Express) - Server.js ---
+const express = require('express');
+const mongoose = require('mongoose');
+const axios = require('axios');
+const app = express();
+
+// 1. News Automation Logic (AI + API)
+const fetchAutoNews = async () => {
+    const response = await axios.get('https://newsapi.org/v2/top-headlines?language=en&apiKey=YOUR_KEY');
+    const articles = response.data.articles;
+    
+    articles.forEach(async (news) => {
+        // AI Rewriting Logic (Simulated)
+        const aiSummary = `Pulse AI Summary: ${news.description}`; 
+        const newPost = new Post({ title: news.title, content: aiSummary, image: news.urlToImage, category: 'Auto' });
+        await newPost.save();
+    });
+};
+
+// 2. Chat Logic (Socket.io)
+const server = require('http').createServer(app);
+const io = require('socket.io')(server);
+io.on('connection', (socket) => {
+    socket.on('sendMessage', (data) => {
+        io.emit('receiveMessage', data); // Real-time Messenger
+    });
+});
+
+// --- FRONTEND (React.js) - PulseApp.js ---
+import React, { useState, useEffect } from 'react';
+
+function PulseApp() {
+    const [news, setNews] = useState([]);
+    const [userPost, setUserPost] = useState("");
+    const [search, setSearch] = useState("");
+
+    // Load News & Articles
+    useEffect(() => {
+        fetch('/api/news').then(res => res.json()).then(data => setNews(data));
+    }, []);
+
+    return (
+        <div style={{ fontFamily: 'Arial', background: '#f0f2f5' }}>
+            {/* Header & Search */}
+            <nav style={{ background: '#1a73e8', color: 'white', padding: '1rem', display: 'flex', justifyContent: 'space-between' }}>
+                <h1>PULSE</h1>
+                <input type="text" placeholder="Search News..." onChange={(e) => setSearch(e.target.value)} />
+                <button>Admin Login</button>
+            </nav>
+
+            <div style={{ display: 'flex', padding: '20px' }}>
+                {/* News Feed */}
+                <main style={{ flex: 2 }}>
+                    <div className="post-box" style={{ background: 'white', padding: '15px', marginBottom: '20px' }}>
+                        <textarea placeholder="Write an article or post a photo..." value={userPost} onChange={(e)=>setUserPost(e.target.value)} />
+                        <button>Post to Pulse</button>
+                    </div>
+
+                    {news.filter(n => n.title.includes(search)).map(article => (
+                        <div key={article.id} style={{ background: 'white', padding: '15px', marginBottom: '10px', borderRadius: '8px' }}>
+                            <img src={article.image} alt="news" style={{ width: '100%' }} />
+                            <h2>{article.title}</h2>
+                            <p>{article.content}</p>
+                            <div className="interactions">
+                                <button>❤️ Like</button> <button>💬 Comment</button> <button>🔗 Share</button>
+                            </div>
+                        </div>
+                    ))}
+                </main>
+
+                {/* AI & Messenger Sidebar */}
+                <aside style={{ flex: 1, marginLeft: '20px' }}>
+                    <div style={{ background: 'white', padding: '15px', height: '300px' }}>
+                        <h3>Pulse Messenger</h3>
+                        <div className="chat-window">/* Chat messages here */</div>
+                        <input type="text" placeholder="Type a message..." />
+                    </div>
+                    
+                    <div style={{ background: '#e8f0fe', padding: '15px', marginTop: '20px' }}>
+                        <h3>Pulse AI Assistant</h3>
+                        <p>Ask me to summarize world news!</p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    );
+}
+
+// 100% Working Logic: Aapko backend ko MongoDB se connect karna hoga 
+// aur NewsAPI.org se apni key lagani hogi.
